@@ -1,0 +1,522 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!70!black,
+    citecolor=blue!70!black,
+    urlcolor=blue!70!black
+}
+
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.2ex plus 0.5ex minus .2ex}{0.6ex}
+\titlespacing*{\subsection}{0pt}{1.0ex plus 0.4ex minus .2ex}{0.4ex}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{Projeto 4: RNNs - LSTM e GRU}} \\[0.35em]
+    {\large Disciplina: Introdução às Redes Neurais Artificiais} \\[0.3em]
+    \textbf{Autor:} Vinícius Augusto Landim Andrade (RA: 169251) \\[0.2em]
+    \textbf{Repositório / Código Reprodutível:} \url{https://github.com/vinicius-landim/neural-networks-course/tree/main/project-4-RNN}
+\end{center}
+\vspace{-0.5em}
+\hrule
+\vspace{0.8em}
+
+% =====================================================================
+\section{Configuração Experimental}
+
+Este trabalho treina redes neurais recorrentes para classificar janelas de
+sinais inerciais de um smartphone em seis atividades humanas. Foram comparadas
+as células LSTM e GRU em três topologias, e o modelo final foi escolhido pela
+menor função de custo no conjunto de validação.
+
+\subsection{Dados}
+
+Foi utilizado o conjunto \textit{UCI Human Activity Recognition Using
+Smartphones} (UCI HAR)~\cite{ucihar}, em que $30$ voluntários realizaram seis atividades com
+um smartphone preso à cintura, sendo elas andar (\textit{WALKING}), subir
+escada (\textit{W\_UPSTAIRS}), descer escada (\textit{W\_DOWNSTAIRS}), sentar
+(\textit{SITTING}), ficar em pé (\textit{STANDING}) e deitar
+(\textit{LAYING}). Os voluntários, com idades entre $19$ e $48$ anos, usaram um
+Samsung Galaxy S~II e realizaram o protocolo duas vezes, sendo a primeira com o
+aparelho fixo no lado esquerdo do cinto e a segunda com o aparelho posicionado
+onde cada um preferisse~\cite{anguita2013}. As atividades foram executadas em
+laboratório, mas de forma livre, e os rótulos foram atribuídos manualmente a
+partir da gravação em vídeo.
+
+O smartphone registrou a aceleração linear e a velocidade angular nos três
+eixos, por meio do acelerômetro e do giroscópio, ambos amostrados a $50$\,Hz.
+As acelerações são expressas em unidades de $g$, a aceleração da gravidade,
+aproximadamente $9{,}81$\,m/s$^2$, e as velocidades angulares em rad/s. Com o
+aparelho parado, o acelerômetro registra cerca de $1\,g$ no eixo que está na
+vertical, já que mede a força que sustenta o aparelho contra a gravidade. A
+partir dessas medições, o conjunto fornece nove sinais com interpretações
+físicas distintas, que serão usadas na análise dos resultados. O sinal
+\texttt{total\_acc} ($x,y,z$) é a aceleração total, que inclui a gravidade e,
+portanto, informa a \emph{orientação} do aparelho e a postura do corpo. Já o
+\texttt{body\_acc} ($x,y,z$) é a aceleração do corpo, obtida pelos autores com
+um filtro passa-baixas Butterworth com corte em $0{,}3$\,Hz, que isola a
+gravidade por ela conter apenas componentes de baixa frequência, e por isso
+informa o \emph{movimento}. Por fim, o \texttt{body\_gyro} ($x,y,z$) é a
+velocidade angular, que informa as \emph{rotações} do corpo.
+
+Os sinais são fornecidos segmentados em janelas de $2{,}56$\,s ($128$
+instantes) com $50\%$ de sobreposição, cada uma com um rótulo. Esse tamanho foi
+escolhido pelos autores para que cada janela contenha ao menos um ciclo completo
+de marcha, isto é, dois passos, mesmo para pessoas com metade da cadência média,
+que fica entre $90$ e $130$ passos por minuto. Além disso, $128$ amostras
+formam uma potência de dois, o que favorece o cálculo da transformada de
+Fourier~\cite{anguita2013}. Neste trabalho, cada janela foi representada pelos
+nove sinais brutos, formando um tensor de dimensão $128 \times 9$.
+
+A Figura~\ref{fig:exemplos} mostra uma janela representativa de cada classe,
+com os três grupos de sinais em linhas separadas. Nas três caminhadas, os sinais
+oscilam de forma periódica, e cada pico corresponde a um passo. Nas três
+posturas, as curvas são praticamente retas, e tanto \texttt{body\_acc} quanto
+\texttt{body\_gyro} ficam próximos de zero. O que distingue as posturas é apenas a
+altura das linhas de \texttt{total\_acc}, isto é, o eixo em que a gravidade
+aparece. Na posição deitada, a gravidade passa do eixo $x$ para os eixos $y$ e
+$z$, enquanto entre sentar e ficar em pé a única diferença visível é um pequeno
+deslocamento da curva do eixo $y$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figs/exemplos_janelas.png}
+    \caption{Uma janela representativa de cada classe do conjunto de teste,
+    escolhida como a mais próxima da mediana da classe. As linhas mostram,
+    de cima para baixo, \texttt{total\_acc}, que indica a orientação,
+    \texttt{body\_acc}, que indica o movimento, ambos em unidades de $g$, e
+    \texttt{body\_gyro}, que indica a rotação, em rad/s.}
+    \label{fig:exemplos}
+\end{figure}
+
+A Tabela~\ref{tab:resumo} quantifica esse comportamento para todas as janelas
+do conjunto de teste. A média de \texttt{total\_acc} é apresentada por eixo,
+pois a gravidade tem sempre cerca de $1\,g$ e o que distingue as posturas é a
+direção em que ela aparece. Já para \texttt{body\_acc} e \texttt{body\_gyro} é
+apresentada a média da magnitude, que combina os três eixos e indica a
+intensidade do movimento e das rotações independentemente da orientação do
+aparelho. As caminhadas têm movimento e rotação mais de dez vezes maiores que
+as posturas. Entre sentar e ficar em pé, por outro lado, os valores de
+movimento e rotação são praticamente iguais, e a diferença se limita à orientação no eixo $y$.
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \begin{tabular}{l rrr r r}
+    \toprule
+    & \multicolumn{3}{c}{Média de \texttt{total\_acc}} & Média de & Média de \\
+    \cmidrule(lr){2-4}
+    Classe & $x$ & $y$ & $z$ & $\lVert\texttt{body\_acc}\rVert$ & $\lVert\texttt{body\_gyro}\rVert$ \\
+    \midrule
+    WALKING          & $1{,}000$ & $-0{,}172$ & $-0{,}032$ & $0{,}282$ & $0{,}662$ \\
+    W\_UPSTAIRS      & $0{,}956$ & $-0{,}254$ & $-0{,}131$ & $0{,}292$ & $0{,}770$ \\
+    W\_DOWNSTAIRS    & $0{,}997$ & $-0{,}153$ & $-0{,}042$ & $0{,}351$ & $0{,}788$ \\
+    SITTING          & $0{,}973$ & $0{,}091$ & $0{,}126$ & $0{,}020$ & $0{,}057$ \\
+    STANDING         & $1{,}003$ & $-0{,}171$ & $0{,}016$ & $0{,}022$ & $0{,}073$ \\
+    LAYING           & $0{,}061$ & $0{,}611$ & $0{,}489$ & $0{,}017$ & $0{,}057$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Estatísticas calculadas dentro de cada janela, com a média tomada
+  sobre todas as janelas da classe no conjunto de teste. As acelerações estão
+  em unidades de $g$ e as velocidades angulares em rad/s.}
+  \label{tab:resumo}
+\end{table}
+
+Os sinais foram usados sem normalização, e os rótulos foram convertidos para o
+intervalo $0$ a $5$. Não foram usadas as $561$ \emph{features} calculadas
+manualmente que o conjunto também oferece, pois o objetivo é que a rede aprenda
+diretamente da sequência temporal.
+
+O conjunto de teste oficial ($9$ voluntários) foi usado apenas na avaliação
+final. O conjunto de treino oficial ($21$ voluntários) foi dividido em treino e
+validação \emph{por voluntário}, sorteando $20\%$ dos voluntários para a
+validação. A divisão por pessoa é necessária porque janelas vizinhas
+compartilham metade das amostras, de modo que uma divisão aleatória de janelas colocaria
+trechos quase idênticos nos dois conjuntos. Assim, tanto a validação quanto o
+teste medem a capacidade de generalizar para pessoas que o modelo não viu. A
+Tabela~\ref{tab:dados} resume a divisão.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    Conjunto & Voluntários & Janelas \\
+    \midrule
+    Treino    & $16$ & $5.551$ \\
+    Validação & $5$  & $1.801$ \\
+    Teste     & $9$  & $2.947$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Divisão do conjunto UCI HAR. As seis classes estão aproximadamente
+  balanceadas nos três conjuntos (entre $13\%$ e $19\%$ cada).}
+  \label{tab:dados}
+\end{table}
+
+\subsection{Modelo e função de custo}
+
+A rede recorrente percorre a janela instante a instante, recebendo em cada passo
+$t$ o vetor de entrada $\mathbf{x}^t \in \mathbb{R}^9$ e atualizando seu vetor
+de ativação (estado oculto) $\mathbf{a}^t$.
+
+A LSTM mantém uma célula de memória $\mathbf{c}^t$ separada da ativação
+$\mathbf{a}^t$ e controla o fluxo de informação por meio de três \textit{gates}
+(\textit{update/input}, \textit{forget} e \textit{output}), conforme as
+equações
+\begin{align}
+  \tilde{\mathbf{c}}^t &= \tanh\!\left(\mathbf{w}_c [\mathbf{a}^{t-1}, \mathbf{x}^t] + \mathbf{b}_c\right), \\
+  \Gamma_u &= \varphi\!\left(\mathbf{w}_u [\mathbf{a}^{t-1}, \mathbf{x}^t] + \mathbf{b}_u\right), \\
+  \Gamma_f &= \varphi\!\left(\mathbf{w}_f [\mathbf{a}^{t-1}, \mathbf{x}^t] + \mathbf{b}_f\right), \\
+  \Gamma_o &= \varphi\!\left(\mathbf{w}_o [\mathbf{a}^{t-1}, \mathbf{x}^t] + \mathbf{b}_o\right), \\
+  \mathbf{c}^t &= \Gamma_u * \tilde{\mathbf{c}}^t + \Gamma_f * \mathbf{c}^{t-1}, \\
+  \mathbf{a}^t &= \Gamma_o * \tanh\!\left(\mathbf{c}^t\right),
+\end{align}
+em que $\varphi$ denota a função sigmoide e $*$ indica o produto elemento a
+elemento. O \textit{forget gate} $\Gamma_f$ decide quanto da memória anterior é
+preservado, o \textit{update gate} $\Gamma_u$ decide quanto do candidato
+$\tilde{\mathbf{c}}^t$ é escrito na memória, e o \textit{output gate} $\Gamma_o$
+decide quanto da memória é exposto na saída $\mathbf{a}^t$. Como a atualização de
+$\mathbf{c}^t$ é aditiva, o gradiente pode se propagar por muitos passos sem
+desaparecer, o que favorece dependências longas. Em contrapartida, a LSTM possui
+quatro conjuntos de pesos, contra três da GRU, e por isso cerca de $33\%$ mais
+parâmetros para o mesmo número de unidades.
+
+A GRU, por sua vez, unifica a célula de memória e o estado oculto em um único
+vetor $\mathbf{a}^t$, controlando sua atualização por meio de dois
+\textit{gates} (relevância e atualização), conforme as equações
+\begin{align}
+  \tilde{\mathbf{a}}^t &= \tanh\!\left(\mathbf{w}_a [\Gamma_r * \mathbf{a}^{t-1}, \mathbf{x}^t] + \mathbf{b}_a\right), \\
+  \Gamma_r &= \varphi\!\left(\mathbf{w}_r [\mathbf{a}^{t-1}, \mathbf{x}^t] + \mathbf{b}_r\right), \\
+  \Gamma_u &= \varphi\!\left(\mathbf{w}_u [\mathbf{a}^{t-1}, \mathbf{x}^t] + \mathbf{b}_u\right), \\
+  \mathbf{a}^t &= \Gamma_u * \tilde{\mathbf{a}}^t + \left(1 - \Gamma_u\right) * \mathbf{a}^{t-1}.
+\end{align}
+O \textit{gate} de relevância (\textit{reset}) $\Gamma_r$ decide quanto da
+ativação anterior é usada para compor o candidato $\tilde{\mathbf{a}}^t$,
+enquanto o \textit{gate} de atualização (\textit{update}) $\Gamma_u$ pondera
+entre incorporar o novo candidato e manter o estado anterior $\mathbf{a}^{t-1}$.
+
+Ao fim da janela, a última ativação $\mathbf{a}^{128}$ resume a sequência
+inteira e é levada por uma camada linear às seis classes. O treinamento minimiza
+a \textit{cross-entropy}
+\begin{equation}
+  \mathcal{L} = -\frac{1}{N}\sum_{i=1}^{N} \log
+  \frac{\exp\left(o_{i,y_i}\right)}{\sum_{k=1}^{6} \exp\left(o_{i,k}\right)},
+\end{equation}
+em que $o_{i,k}$ é a saída da rede para a classe $k$ na janela $i$ e $y_i$ é a
+classe correta.
+
+\subsection{Arquiteturas e treinamento}
+
+Foram comparadas três topologias, cada uma com LSTM e GRU, resumidas na
+Tabela~\ref{tab:arquiteturas}. A partir da topologia de $32$ unidades, a
+segunda varia apenas o número de unidades e a terceira apenas o número de
+camadas, de modo que cada comparação isola um fator.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    Topologia & Unidades & Camadas & Parâmetros (LSTM / GRU) \\
+    \midrule
+    Compacta      & $32$ & $1$ & $5.702$ / $4.326$ \\
+    Intermediária & $64$ & $1$ & $19.590$ / $14.790$ \\
+    Profunda      & $64$ & $2$ & $52.870$ / $39.750$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Topologias candidatas. Em todas, o último estado oculto alimenta uma
+  camada linear com seis saídas.}
+  \label{tab:arquiteturas}
+\end{table}
+
+Os seis modelos foram treinados com os mesmos hiperparâmetros, apresentados na
+Tabela~\ref{tab:config}. Cada modelo foi treinado por $100$ épocas, e foram
+mantidos os pesos da época com menor perda de validação. A taxa de aprendizado
+foi mantida fixa em $10^{-3}$ para todos os modelos, de forma que as
+diferenças observadas se devem apenas à topologia.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{ll}
+    \toprule
+    Parâmetro & Valor \\
+    \midrule
+    Otimizador & Adam \\
+    Taxa de aprendizado & $10^{-3}$ \\
+    Tamanho do lote & $64$ \\
+    Épocas & $100$ \\
+    Seleção do modelo & época com menor perda de validação \\
+    Semente aleatória & $42$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Configuração do treinamento, comum a todos os modelos.}
+  \label{tab:config}
+\end{table}
+
+\subsection{Métricas}
+
+O desempenho foi medido pela acurácia e, para cada classe, pela
+\textit{precision} (fração das janelas atribuídas à classe que estavam
+corretas) e pelo \textit{recall} (fração das janelas da classe que foram
+reconhecidas). O F1 combina as duas métricas pela média harmônica, e o F1-macro é a média simples do F1 das seis classes,
+dando o mesmo peso a todas. A matriz de confusão foi usada para identificar
+quais atividades são confundidas entre si.
+
+% =====================================================================
+\section{Seleção da Topologia}
+
+A Tabela~\ref{tab:selecao} apresenta o desempenho de validação de cada
+candidato, e a Figura~\ref{fig:curvas-val} mostra a sua evolução durante o
+treinamento. A GRU com $64$ unidades e uma camada obteve a menor perda e a
+maior acurácia de validação, e foi o modelo escolhido.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    Modelo & Melhor época & \emph{Loss} & Acurácia & F1-macro \\
+    \midrule
+    LSTM 32, 1 camada  & 50 & 0{,}1487 & 0{,}9656 & 0{,}9652 \\
+    GRU 32, 1 camada   & 71 & 0{,}1224 & 0{,}9706 & 0{,}9701 \\
+    LSTM 64, 1 camada  & 61 & 0{,}1410 & 0{,}9689 & 0{,}9684 \\
+    GRU 64, 1 camada   & 34 & \textbf{0{,}0668} & \textbf{0{,}9889} & \textbf{0{,}9889} \\
+    LSTM 64, 2 camadas & 90 & 0{,}1484 & 0{,}9778 & 0{,}9770 \\
+    GRU 64, 2 camadas  & 36 & 0{,}1035 & 0{,}9722 & 0{,}9720 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Desempenho no conjunto de validação, na época de menor perda, para
+  cada topologia. Em negrito, o modelo escolhido.}
+  \label{tab:selecao}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figs/all_topologies_val_comparison.png}
+    \caption{Evolução da perda e da acurácia de validação durante o
+    treinamento, para as seis configurações.}
+    \label{fig:curvas-val}
+\end{figure}
+
+A GRU superou a LSTM nas três topologias. A diferença também aparece na forma
+das curvas, já que as GRUs ultrapassam $90\%$ de acurácia de validação entre $10$ e $20$
+épocas, enquanto as LSTMs precisam de cerca de $30$ épocas e passam por quedas
+bruscas no caminho, como a da LSTM de duas camadas próxima à época $17$. Com
+um \textit{gate} a menos e sem a célula de memória separada, a GRU tem um caminho mais
+simples para o gradiente, o que favorece a otimização em sequências curtas
+como estas. A memória adicional da LSTM, pensada para dependências longas, não
+trouxe vantagem em janelas de $128$ instantes.
+
+Aumentar o número de unidades de $32$ para $64$ reduziu a perda de validação da
+GRU de $0{,}122$ para $0{,}067$, enquanto na LSTM o efeito foi pequeno.
+Adicionar uma segunda camada não melhorou a perda de validação de nenhuma das
+duas células. Cada modelo foi treinado uma única vez, com semente fixa, então
+diferenças pequenas, como as da LSTM entre as topologias, podem não se repetir;
+a vantagem da GRU de $64$ unidades, porém, é consistente na perda e na
+acurácia.
+
+% =====================================================================
+\section{Curva de Aprendizagem do Modelo Escolhido}
+
+A Figura~\ref{fig:curva-final} mostra a perda e a acurácia de treino e de
+validação da GRU escolhida. A rede converge rapidamente, pois a perda cai de forma
+acentuada nas primeiras $15$ épocas e se estabiliza em seguida. A menor perda
+de validação ocorre na época $34$, cujos pesos formam o modelo final.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figs/GRU_64_1L_curves.png}
+    \caption{Curvas de aprendizagem da GRU com $64$ unidades e uma camada.}
+    \label{fig:curva-final}
+\end{figure}
+
+% =====================================================================
+\section{Desempenho no Conjunto de Teste}
+
+A Tabela~\ref{tab:geral} compara o desempenho do modelo escolhido na validação
+e no teste. No teste, a acurácia foi de $90{,}2\%$. A queda em relação à
+validação reflete a variabilidade entre indivíduos, uma vez que o conjunto de teste tem
+nove pessoas novas, com formas próprias de andar, sentar e posicionar o
+aparelho.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    Conjunto & Acurácia & \textit{Precision} & \textit{Recall} & F1 \\
+    \midrule
+    Validação & 0{,}9889 & 0{,}9904 & 0{,}9879 & 0{,}9889 \\
+    Teste     & 0{,}9023 & 0{,}9019 & 0{,}9045 & 0{,}9028 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Desempenho da GRU escolhida. \textit{Precision}, \textit{recall} e F1 são médias
+  macro sobre as seis classes.}
+  \label{tab:geral}
+\end{table}
+
+A Tabela~\ref{tab:classes} detalha o desempenho por classe no teste, e a
+Figura~\ref{fig:cm} mostra a matriz de confusão correspondente.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    Classe & \textit{Precision} & \textit{Recall} & F1 & Janelas \\
+    \midrule
+    WALKING      & 0{,}925 & 0{,}964 & 0{,}944 & 496 \\
+    W\_UPSTAIRS   & 0{,}926 & 0{,}949 & 0{,}937 & 471 \\
+    W\_DOWNSTAIRS & 0{,}919 & 0{,}974 & 0{,}946 & 420 \\
+    SITTING      & 0{,}814 & 0{,}766 & 0{,}789 & 491 \\
+    STANDING     & 0{,}828 & 0{,}825 & 0{,}827 & 532 \\
+    LAYING       & 1{,}000 & 0{,}950 & 0{,}974 & 537 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Desempenho por classe no conjunto de teste.}
+  \label{tab:classes}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figs/GRU_64_1L_cm.png}
+    \caption{Matriz de confusão da GRU escolhida no conjunto de teste. Cada
+    célula mostra o número de janelas e a porcentagem em relação à classe real.}
+    \label{fig:cm}
+\end{figure}
+
+% =====================================================================
+\section{Resultados e Discussão}
+
+As seis atividades formam dois grupos com naturezas diferentes, sendo três
+atividades dinâmicas, em que o corpo se desloca, e três posturas estáticas. A matriz de
+confusão mostra que o modelo separa bem os dois grupos e que os erros se
+concentram dentro de cada um.
+
+\subsection{Avaliando as atividades dinâmicas}
+
+As três caminhadas tiveram \textit{recall} entre $94{,}9\%$ e $97{,}4\%$. São
+atividades periódicas, e em $2{,}56$\,s cabem cerca de dois ciclos de marcha, cada
+um com um padrão próprio de impacto, balanço e rotação. O que diferencia andar
+no plano, subir e descer escada não é o valor do sinal em um instante isolado,
+mas a forma desse ciclo ao longo do tempo, por exemplo a sequência da
+aceleração vertical e a intensidade do impacto ao apoiar o pé em um degrau
+acima ou abaixo. Esse é exatamente o tipo de informação que a rede recorrente
+acumula no estado oculto ao percorrer a janela em ordem. Os erros restantes
+ocorrem entre as próprias caminhadas, que têm ritmos parecidos e variam de
+pessoa para pessoa.
+
+\subsection{Comparando movimento e repouso}
+
+A confusão entre os dois grupos é rara. Nas atividades dinâmicas, os sinais de
+\texttt{body\_acc} e \texttt{body\_gyro} têm grande variação dentro da janela;
+nas posturas, eles ficam próximos de zero. Essa diferença de energia é grosseira
+e é capturada com facilidade. A exceção mais visível são $21$ janelas de
+\textit{SITTING} classificadas como \textit{WALKING}, possivelmente trechos em
+que o voluntário se movimentava na cadeira.
+
+\subsection{Avaliando o caso "Deitado"}
+
+\textit{LAYING} teve \textit{precision} de $100\%$, ou seja, todas as janelas que o modelo atribuiu
+a essa classe estavam corretas. Ao deitar, o aparelho fica na horizontal e a
+gravidade passa a aparecer em outro eixo de \texttt{total\_acc}, uma assinatura
+que nenhuma outra atividade produz. As $27$ janelas de \textit{LAYING}
+classificadas como subida ou descida provavelmente correspondem a trechos de transição, em que o
+voluntário estava se deitando ou se levantando.
+
+\subsection{Comparando "sentado" e "em pé"}
+
+A confusão entre \textit{SITTING} e \textit{STANDING} é o principal erro do
+modelo, com $91$ janelas de \textit{SITTING} ($18{,}5\%$) classificadas como
+\textit{STANDING} e $86$ de \textit{STANDING} ($16{,}2\%$) classificadas como
+\textit{SITTING}. A confusão é simétrica, o que indica que o modelo não tem
+um critério confiável para separar as duas posturas, e não um viés para uma
+delas.
+
+Em primeiro lugar, as duas posturas são estáticas. Dentro da janela, o sinal é
+praticamente constante, e os $128$ instantes repetem quase a mesma informação.
+Assim, não há dinâmica temporal a explorar, e a capacidade da rede recorrente de
+modelar sequências não traz vantagem. Além disso, a única pista disponível passa
+a ser a orientação da gravidade. Com o aparelho na cintura, a inclinação da
+pelve muda pouco entre sentar e ficar em pé, ao contrário do que ocorreria com
+um sensor na coxa, e por isso a diferença na projeção da gravidade nos três
+eixos é pequena, como mostra a Tabela~\ref{tab:resumo}. Por fim, essa diferença varia entre pessoas, já que a postura,
+o formato do corpo e a posição exata do aparelho deslocam a fronteira entre as
+classes. O modelo aprende a fronteira das pessoas do treino, que não se
+transfere bem para as do teste.
+
+Esse padrão apareceu em todas as seis configurações avaliadas, com taxas de
+confusão semelhantes, o que indica uma limitação da informação contida nos
+sinais, e não da topologia escolhida.
+
+\subsection{Generalização entre indivíduos}
+
+A diferença entre validação ($98{,}9\%$) e teste ($90{,}2\%$) mostra que o
+principal desafio do problema é a generalização entre indivíduos. A validação
+tem apenas cinco pessoas, que se mostraram mais fáceis, enquanto o teste tem
+nove, e boa parte da diferença se concentra justamente nas classes que mais
+dependem de características individuais. Como referência, o trabalho original
+do conjunto~\cite{anguita2013} reporta acurácia próxima de $96\%$ usando as $561$
+\emph{features} calculadas manualmente com uma SVM (\textit{Support Vector
+Machine}). O resultado aqui é inferior, mas foi obtido sem engenharia de
+\emph{features}, e a maior parte da diferença está na distinção entre sentar e
+ficar em pé, que as \emph{features} estatísticas ajudam a capturar.
+
+% =====================================================================
+\section{Conclusão}
+
+A GRU com $64$ unidades e uma camada classificou corretamente $90{,}2\%$ das
+janelas de teste, com F1-macro de $0{,}903$, aprendendo diretamente dos sinais
+brutos, sem cálculo manual de \emph{features}.
+
+O papel da recorrência ficou evidente na análise por classe. O modelo foi mais
+eficaz onde a informação está na evolução temporal do sinal, como nas
+caminhadas, ou onde existe uma assinatura estática forte, como na posição
+deitada. O desempenho foi limitado onde as classes diferem apenas por um
+detalhe estático e sutil, que muda de uma pessoa para outra, como entre sentar e
+ficar em pé. Nesse caso, a recorrência não tem padrão temporal a capturar, e o
+problema se reduz a reconhecer uma pequena diferença de orientação.
+
+Entre as células, a GRU foi superior à LSTM em todas as topologias, convergindo
+mais rápido e de forma mais estável. Para sequências de $128$ instantes, a
+estrutura mais simples foi suficiente, e a memória de longo prazo da LSTM não
+trouxe ganho.
+
+% =====================================================================
+\begin{thebibliography}{9}
+
+\bibitem{ucihar}
+J.~Reyes-Ortiz, D.~Anguita, A.~Ghio, L.~Oneto e X.~Parra.
+\newblock \emph{Human Activity Recognition Using Smartphones} [Dataset].
+\newblock UCI Machine Learning Repository, 2013.
+\newblock \url{https://doi.org/10.24432/C54S4K}.
+
+\bibitem{anguita2013}
+D.~Anguita, A.~Ghio, L.~Oneto, X.~Parra e J.~L.~Reyes-Ortiz.
+\newblock A Public Domain Dataset for Human Activity Recognition Using
+Smartphones.
+\newblock In \emph{Proceedings of the European Symposium on Artificial Neural
+Networks (ESANN)}, p.~437--442, Bruges, 2013.
+
+\end{thebibliography}
+
+\end{document}
