@@ -1,0 +1,373 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!70!black,
+    citecolor=blue!70!black,
+    urlcolor=blue!70!black
+}
+
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.2ex plus 0.5ex minus .2ex}{0.6ex}
+\titlespacing*{\subsection}{0pt}{1.0ex plus 0.4ex minus .2ex}{0.4ex}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE \textbf{Projeto 5: Redes Neurais Convolucionais}} \\[0.35em]
+    {\large Disciplina: Introdução às Redes Neurais Artificiais} \\[0.3em]
+    \textbf{Autor:} Vinícius Augusto Landim Andrade (RA: 169251) \\[0.2em]
+    \textbf{Repositório / Código Reprodutível:} \url{https://github.com/vinicius-landim/neural-networks-course/tree/main/project-5-CNN}
+\end{center}
+\vspace{-0.5em}
+\hrule
+\vspace{0.8em}
+
+% =====================================================================
+\section{Configuração Experimental}
+
+Este trabalho compara seis topologias de redes neurais convolucionais (CNN) na
+classificação de imagens do CIFAR-10. As topologias foram construídas de forma
+progressiva, de modo que cada uma altera um único aspecto da anterior, o que
+permite atribuir as diferenças de desempenho a esse aspecto. Os dois melhores
+modelos são analisados em detalhe e comparados entre si, e o desempenho das CNNs
+é comparado ao de uma rede MLP.
+
+\subsection{Dados}
+
+O CIFAR-10 contém $60.000$ imagens coloridas de $32 \times 32$ pixels, divididas
+igualmente em dez classes: avião, automóvel, pássaro, gato, cervo, cachorro, sapo,
+cavalo, navio e caminhão (Figura~\ref{fig:exemplos}). O conjunto já vem separado
+em $50.000$ imagens de treino e $10.000$ de teste. Das imagens de treino, $5.000$
+($10\%$) foram separadas aleatoriamente para validação, preservando a maior parte
+dos dados para o ajuste dos pesos. O conjunto de teste foi usado apenas na
+avaliação final. Cada canal de cor foi normalizado com a média e o desvio padrão
+do conjunto de treino do CIFAR-10.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figs/exemplos_classes.png}
+    \caption{Uma imagem de cada classe do CIFAR-10.}
+    \label{fig:exemplos}
+\end{figure}
+
+\subsection{Topologias e treinamento}
+
+A Tabela~\ref{tab:topologias} apresenta as sete redes avaliadas, e a
+Tabela~\ref{tab:hiper} a configuração de treinamento, comum a todas.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{lXr}
+    \toprule
+    Modelo & Arquitetura & Parâmetros \\
+    \midrule
+    model1 & Conv($32$) $\to$ Pool $\to$ Densa($128$) $\to$ $10$ & $1.050.890$ \\
+    model2 & Conv($32$) $\to$ Pool $\to$ Conv($64$) $\to$ Pool $\to$ Densa($128$) $\to$ $10$ & $545.098$ \\
+    model3 & Conv($32$, $5 \times 5$) $\to$ Pool $\to$ Conv($64$, $5 \times 5$) $\to$ Pool $\to$ Densa($128$) $\to$ $10$ & $579.402$ \\
+    model4 & [Conv($32$)$\times 2$ $\to$ Pool] $\to$ [Conv($64$)$\times 2$ $\to$ Pool] $\to$
+             [Conv($128$)$\times 2$ $\to$ Pool] $\to$ Densa($128$) $\to$ $10$ & $550.570$ \\
+    model5 & [Conv($32$)$\times 2$ $\to$ Pool $\to$ Drop($0{,}25$)] $\to$
+             [Conv($64$)$\times 2$ $\to$ Pool $\to$ Drop($0{,}25$)] $\to$
+             [Conv($128$)$\times 2$ $\to$ Pool $\to$ Drop($0{,}25$)] $\to$
+             Densa($128$) $\to$ Drop($0{,}5$) $\to$ $10$ & $550.570$ \\
+    model6 & [Conv($32$)$\times 2$ $\to$ Pool $\to$ Drop($0{,}25$)] $\to$
+             [Conv($64$)$\times 2$ $\to$ Pool $\to$ Drop($0{,}25$)] $\to$
+             [Conv($128$)$\times 2$ $\to$ Pool $\to$ Drop($0{,}25$)] $\to$
+             GAP $\to$ $10$ & $288.298$ \\
+    \midrule
+    MLP    & $3072 \to 512 \to 256 \to 10$ & $1.707.274$ \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Topologias avaliadas. Conv($n$): convolução com $n$ filtros
+  $3 \times 3$ (exceto quando indicado) e \emph{padding} que preserva a
+  resolução; Pool: \emph{max pooling} $2 \times 2$, que reduz a resolução pela
+  metade; Drop($p$): \emph{Dropout} com taxa $p$; GAP: \emph{Global Average
+  Pooling}; Densa($n$): camada totalmente conectada com $n$ neurônios. Todas as
+  camadas ocultas usam ReLU.}
+  \label{tab:topologias}
+\end{table}
+
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{ll}
+    \toprule
+    Parâmetro & Valor \\
+    \midrule
+    Função de custo & \emph{Cross-entropy} \\
+    Otimizador & Adam \\
+    \emph{Learning rate} & $10^{-3}$ \\
+    \emph{Batch size} & $128$ \\
+    Épocas & $50$ \\
+    Seleção do modelo & época com maior acurácia de validação \\
+    \emph{Seed} & $42$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Configuração do treinamento, comum a todos os modelos.}
+  \label{tab:hiper}
+\end{table}
+
+% =====================================================================
+\section{Comparação das Topologias}
+
+A Tabela~\ref{tab:resultados} resume o desempenho de cada modelo na época
+selecionada.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lrccc}
+    \toprule
+    Modelo & Parâmetros & Melhor época & Acurácia de validação & Acurácia de teste \\
+    \midrule
+    model1 & $1.050.890$ & 9  & $68{,}2\%$ & $66{,}4\%$ \\
+    model2 & $545.098$   & 7  & $72{,}6\%$ & $72{,}1\%$ \\
+    model3 & $579.402$   & 10 & $73{,}2\%$ & $71{,}4\%$ \\
+    model4 & $550.570$   & 26 & $78{,}3\%$ & $76{,}7\%$ \\
+    \textbf{model5} & $550.570$ & 46 & $\mathbf{84{,}1\%}$ & $83{,}1\%$ \\
+    \textbf{model6} & $288.298$ & 45 & $\mathbf{84{,}3\%}$ & $82{,}9\%$ \\
+    \midrule
+    MLP    & $1.707.274$ & 31 & $53{,}4\%$ & $53{,}1\%$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Resultados de cada modelo. Em negrito, os dois modelos com maior
+  acurácia de validação.}
+  \label{tab:resultados}
+\end{table}
+
+A comparação entre o model1 e o model2 mostra que o número de parâmetros não
+determina o desempenho. O segundo bloco convolucional dobrou o número de
+\emph{pooling}s e reduziu pela metade o tamanho da entrada da camada densa, que
+concentra a maior parte dos pesos da rede. Com isso, o model2 tem metade dos
+parâmetros do model1 e acurácia maior. Já o aumento do \emph{kernel} para
+$5 \times 5$ no model3 não trouxe ganho claro em relação ao model2. O model4, com
+duas convoluções por bloco e três blocos, melhorou o desempenho com praticamente
+o mesmo número de parâmetros do model2, o que indica que a profundidade da parte
+convolucional é mais relevante que o tamanho da camada densa.
+
+Os quatro primeiros modelos apresentaram \emph{overfitting} acentuado, com o mesmo
+padrão nas curvas de treinamento (Figura~\ref{fig:curvas-overfit}). A melhor época
+foi atingida cedo, e a partir dela a acurácia de treino continuou subindo até perto
+de $100\%$, enquanto a acurácia de validação estagnou e a \emph{loss} de validação passou
+a crescer. A adição de \emph{Dropout} no model5 foi a
+alteração de maior efeito entre as topologias: sem mudar o número de parâmetros,
+elevou a acurácia de teste de $76{,}7\%$ para $83{,}1\%$ e manteve a \emph{loss} de
+validação estável até o fim do treinamento.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figs/curvas_model1.png} \\[0.3em]
+    \includegraphics[width=0.75\textwidth]{figs/curvas_model2.png} \\[0.3em]
+    \includegraphics[width=0.75\textwidth]{figs/curvas_model3.png} \\[0.3em]
+    \includegraphics[width=0.75\textwidth]{figs/curvas_model4.png}
+    \caption{\emph{Loss} e acurácia dos modelos sem regularização (model1 a model4, de
+    cima para baixo). A linha tracejada indica a época selecionada.}
+    \label{fig:curvas-overfit}
+\end{figure}
+
+O model6 substituiu a camada densa do model5 por uma média global de cada \emph{feature
+map} (\emph{Global Average Pooling}). A rede perdeu quase metade dos
+parâmetros e manteve a mesma acurácia, o que confirma que a camada densa
+contribuía pouco para o desempenho.
+
+Os dois melhores modelos pela acurácia de validação foram o model6 e o model5. A
+diferença entre eles foi de $0{,}2$ ponto percentual, e no teste a ordem se
+inverte. Como cada modelo foi treinado uma única vez, a ordem entre os dois não é
+conclusiva. Os dois também atingiram a melhor época perto do limite de $50$ épocas,
+o que sugere que poderiam melhorar com um treinamento mais longo.
+
+% =====================================================================
+\section{Análise dos Dois Melhores Modelos}
+
+A Figura~\ref{fig:curvas-top2} mostra a evolução do treinamento dos dois modelos.
+Diferentemente dos modelos sem regularização, a \emph{loss} de validação se estabiliza
+em vez de crescer, e a distância entre treino e validação permanece moderada. No
+início do treinamento, a acurácia de treino fica abaixo da de validação porque é
+medida ao longo de cada época e com o \emph{Dropout} ativo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figs/curvas_model5.png} \\[0.3em]
+    \includegraphics[width=0.75\textwidth]{figs/curvas_model6.png}
+    \caption{\emph{Loss} e acurácia do model5 (acima) e do model6 (abaixo). A linha
+    tracejada indica a época selecionada.}
+    \label{fig:curvas-top2}
+\end{figure}
+
+As matrizes de confusão normalizadas (Figura~\ref{fig:cm}) mostram que os dois
+modelos têm as mesmas dificuldades. Os veículos (automóvel, caminhão e navio) são
+as classes mais fáceis, com cerca de $90\%$ de acerto, enquanto os animais são as
+mais difíceis, em especial gato (cerca de $65\%$) e pássaro. A principal confusão,
+nos dois modelos, ocorre entre gato e cachorro, que em $32 \times 32$ pixels
+compartilham forma, textura e cor. Também se destacam as confusões entre
+automóvel e caminhão e entre avião e navio, provavelmente pelo fundo
+semelhante (céu e mar).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figs/matriz_confusao_norm.png}
+    \caption{Matrizes de confusão normalizadas por linha no conjunto de teste.
+    Cada linha mostra a distribuição das previsões para uma classe real.}
+    \label{fig:cm}
+\end{figure}
+
+A Figura~\ref{fig:diff} mostra a diferença entre as duas matrizes. A maior parte
+das células fica próxima de zero, e as diferenças se concentram nas classes de
+animais, em especial gato, cachorro, pássaro e cavalo, que são também as classes
+em que os modelos mais se confundem. Nos veículos, as duas matrizes são
+praticamente iguais. Ou seja, os modelos divergem justamente onde a tarefa é mais
+ambígua.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{figs/diff_cm.png}
+    \caption{Diferença entre as matrizes de confusão normalizadas (model6 $-$
+    model5). Na diagonal, valores positivos indicam que o model6 acerta mais a
+    classe; fora dela, que o model6 comete mais aquela confusão.}
+    \label{fig:diff}
+\end{figure}
+
+A Tabela~\ref{tab:classes} detalha as métricas por classe e a sua média. Na
+média, os dois modelos são praticamente iguais nas três métricas. O F1 por classe
+confirma o padrão
+das matrizes de confusão: os veículos têm F1 em torno de $0{,}90$, e gato tem o
+menor valor, seguido de pássaro e cachorro. Entre os modelos, o \emph{recall} chega a
+diferir em quase $10$ pontos percentuais em algumas classes
+(Figura~\ref{fig:recall}), mas nessas classes a
+\emph{precision} varia no sentido oposto. Quando um modelo atribui mais imagens a uma
+classe, ele acerta mais exemplos dela, mas também inclui mais imagens de outras
+classes. Com isso, o F1 por classe difere no máximo cerca de $2$ pontos, e os dois
+modelos são equivalentes também classe a classe. Como cada modelo foi treinado uma
+única vez, não é possível atribuir essas trocas entre \emph{precision} e \emph{recall} às
+arquiteturas.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lcccccc}
+    \toprule
+    & \multicolumn{3}{c}{model6} & \multicolumn{3}{c}{model5} \\
+    \cmidrule(lr){2-4} \cmidrule(lr){5-7}
+    Classe & \emph{Precision} & \emph{Recall} & F1 & \emph{Precision} & \emph{Recall} & F1 \\
+    \midrule
+    avião     & $0{,}85$ & $0{,}84$ & $0{,}84$ & $0{,}85$ & $0{,}85$ & $0{,}85$ \\
+    automóvel & $0{,}93$ & $0{,}91$ & $0{,}92$ & $0{,}93$ & $0{,}92$ & $0{,}92$ \\
+    pássaro   & $0{,}82$ & $0{,}70$ & $0{,}76$ & $0{,}75$ & $0{,}76$ & $0{,}76$ \\
+    gato      & $0{,}70$ & $0{,}66$ & $0{,}68$ & $0{,}70$ & $0{,}64$ & $0{,}67$ \\
+    cervo     & $0{,}80$ & $0{,}83$ & $0{,}81$ & $0{,}78$ & $0{,}84$ & $0{,}81$ \\
+    cachorro  & $0{,}70$ & $0{,}83$ & $0{,}76$ & $0{,}77$ & $0{,}73$ & $0{,}75$ \\
+    sapo      & $0{,}83$ & $0{,}88$ & $0{,}85$ & $0{,}85$ & $0{,}89$ & $0{,}87$ \\
+    cavalo    & $0{,}91$ & $0{,}82$ & $0{,}86$ & $0{,}89$ & $0{,}87$ & $0{,}88$ \\
+    navio     & $0{,}90$ & $0{,}90$ & $0{,}90$ & $0{,}89$ & $0{,}91$ & $0{,}90$ \\
+    caminhão  & $0{,}89$ & $0{,}92$ & $0{,}90$ & $0{,}89$ & $0{,}90$ & $0{,}90$ \\
+    \midrule
+    \textbf{Média} & $\mathbf{0{,}831}$ & $\mathbf{0{,}829}$ & $\mathbf{0{,}828}$ & $\mathbf{0{,}830}$ & $\mathbf{0{,}831}$ & $\mathbf{0{,}830}$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{\emph{Precision}, \emph{recall} e F1 por classe no conjunto de teste e média entre as
+  classes (com três casas decimais). Como todas as classes têm $1.000$ imagens, o
+  \emph{recall} médio é igual à acurácia de teste.}
+  \label{tab:classes}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figs/recall_classe.png}
+    \caption{\emph{Recall} por classe dos dois melhores modelos no conjunto de teste.}
+    \label{fig:recall}
+\end{figure}
+
+% =====================================================================
+\section{Comparação entre CNN e MLP}
+
+A Tabela~\ref{tab:mlp} compara a MLP com os dois melhores modelos convolucionais.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{lrc}
+    \toprule
+    Modelo & Parâmetros & Acurácia de teste \\
+    \midrule
+    MLP    & $1.707.274$ & $53{,}1\%$ \\
+    model5 & $550.570$   & $83{,}1\%$ \\
+    model6 & $288.298$   & $82{,}9\%$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Comparação entre a MLP e os dois melhores modelos convolucionais.}
+  \label{tab:mlp}
+\end{table}
+
+A MLP teve o pior desempenho entre todos os modelos, com cerca de seis vezes mais
+parâmetros que o model6. Mesmo o model1, com uma única camada convolucional, superou
+a MLP com menos parâmetros. A MLP também apresentou o \emph{overfitting} mais severo: a
+acurácia de treino ultrapassou $90\%$, enquanto a de validação ficou estagnada em
+torno de $53\%$ desde as primeiras épocas
+(Figura~\ref{fig:curvas-mlp}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figs/curvas_mlp.png}
+    \caption{\emph{Loss} e acurácia da MLP. A linha tracejada indica a época selecionada.}
+    \label{fig:curvas-mlp}
+\end{figure}
+
+A diferença decorre da forma como cada rede trata a imagem. A MLP recebe a imagem
+como um vetor de $3072$ valores e conecta cada neurônio a todos os pixels, sem
+nenhuma noção de vizinhança. Só a primeira camada já soma cerca de $1{,}6$ milhão
+de pesos, e um mesmo padrão precisa ser aprendido separadamente para cada posição
+em que aparece. Na CNN, cada filtro observa apenas uma pequena região e é aplicado
+em toda a imagem com os mesmos pesos. Esse compartilhamento de pesos reduz o número de
+parâmetros e permite reconhecer um padrão em qualquer posição, o que torna a rede
+mais eficiente e menos propensa a decorar os dados de treino.
+
+% =====================================================================
+\section{Resultados e Discussão}
+
+A respeito das topologias, os resultados mostraram que a organização da parte
+convolucional pesa mais que o número de parâmetros. Mais blocos convolucionais
+melhoraram o desempenho mesmo com menos pesos, enquanto a camada densa, que
+concentrava a maior parte dos parâmetros, pôde ser removida sem prejuízo ao desempenho. A
+regularização por \emph{Dropout} foi o fator de maior impacto, pois as redes sem
+regularização sofreram \emph{overfitting} rapidamente.
+
+Em relação aos dois melhores modelos, model6 e model5 tiveram desempenho
+equivalente, com as mesmas classes fáceis e difíceis e a mesma confusão principal
+entre gato e cachorro. Mesmo por classe, o F1 foi praticamente igual, e as
+diferenças apareceram apenas como trocas entre \emph{precision} e \emph{recall} em algumas classes. Como o model6 atinge o mesmo resultado com quase metade dos
+parâmetros, ele é a opção mais eficiente.
+
+Na comparação com a MLP, as redes convolucionais foram muito superiores, com
+cerca de $30$ pontos percentuais a mais de acurácia e uma fração dos parâmetros.
+O resultado evidencia a vantagem do compartilhamento de pesos e da conectividade
+local para dados com estrutura espacial, como imagens.
+
+Os resultados devem ser lidos com algumas ressalvas. Cada modelo foi treinado uma
+única vez, com \emph{seed} fixa, e os hiperparâmetros não foram variados, então
+diferenças pequenas, como a observada entre os dois melhores modelos, podem não
+se repetir. Os melhores modelos também atingiram a melhor época perto do limite de
+$50$ épocas, e técnicas comuns no CIFAR-10, como normalização em lote e aumento de
+dados, não foram usadas. Em conclusão, as CNNs superaram com folga a MLP, e o
+melhor equilíbrio entre desempenho e tamanho foi obtido combinando blocos
+convolucionais empilhados, \emph{Dropout} e \emph{Global Average Pooling}.
+
+\end{document}

@@ -1,0 +1,50 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyperFirstAtBeginDocument{\AtBeginDocument}
+\HyperFirstAtBeginDocument{\ifx\hyper@anchor\@undefined
+\global\let\oldcontentsline\contentsline
+\gdef\contentsline#1#2#3#4{\oldcontentsline{#1}{#2}{#3}}
+\global\let\oldnewlabel\newlabel
+\gdef\newlabel#1#2{\newlabelxx{#1}#2}
+\gdef\newlabelxx#1#2#3#4#5#6{\oldnewlabel{#1}{{#2}{#3}}}
+\AtEndDocument{\ifx\hyper@anchor\@undefined
+\let\contentsline\oldcontentsline
+\let\newlabel\oldnewlabel
+\fi}
+\fi}
+\global\let\hyper@last\relax 
+\gdef\HyperFirstAtBeginDocument#1{#1}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Configuração Experimental}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Dados}{1}{subsection.1.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Uma imagem de cada classe do CIFAR-10.}}{1}{figure.1}\protected@file@percent }
+\newlabel{fig:exemplos}{{1}{1}{Uma imagem de cada classe do CIFAR-10}{figure.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Topologias e treinamento}{1}{subsection.1.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Topologias avaliadas. Conv($n$): convolução com $n$ filtros $3 \times 3$ (exceto quando indicado) e \emph  {padding} que preserva a resolução; Pool: \emph  {max pooling} $2 \times 2$, que reduz a resolução pela metade; Drop($p$): \emph  {Dropout} com taxa $p$; GAP: \emph  {Global Average Pooling}; Densa($n$): camada totalmente conectada com $n$ neurônios. Todas as camadas ocultas usam ReLU.}}{1}{table.1}\protected@file@percent }
+\newlabel{tab:topologias}{{1}{1}{Topologias avaliadas. Conv($n$): convolução com $n$ filtros $3 \times 3$ (exceto quando indicado) e \emph {padding} que preserva a resolução; Pool: \emph {max pooling} $2 \times 2$, que reduz a resolução pela metade; Drop($p$): \emph {Dropout} com taxa $p$; GAP: \emph {Global Average Pooling}; Densa($n$): camada totalmente conectada com $n$ neurônios. Todas as camadas ocultas usam ReLU}{table.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Configuração do treinamento, comum a todos os modelos.}}{2}{table.2}\protected@file@percent }
+\newlabel{tab:hiper}{{2}{2}{Configuração do treinamento, comum a todos os modelos}{table.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Comparação das Topologias}{2}{section.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Resultados de cada modelo. Em negrito, os dois modelos com maior acurácia de validação.}}{2}{table.3}\protected@file@percent }
+\newlabel{tab:resultados}{{3}{2}{Resultados de cada modelo. Em negrito, os dois modelos com maior acurácia de validação}{table.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces \emph  {Loss} e acurácia dos modelos sem regularização (model1 a model4, de cima para baixo). A linha tracejada indica a época selecionada.}}{3}{figure.2}\protected@file@percent }
+\newlabel{fig:curvas-overfit}{{2}{3}{\emph {Loss} e acurácia dos modelos sem regularização (model1 a model4, de cima para baixo). A linha tracejada indica a época selecionada}{figure.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Análise dos Dois Melhores Modelos}{3}{section.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces \emph  {Loss} e acurácia do model5 (acima) e do model6 (abaixo). A linha tracejada indica a época selecionada.}}{4}{figure.3}\protected@file@percent }
+\newlabel{fig:curvas-top2}{{3}{4}{\emph {Loss} e acurácia do model5 (acima) e do model6 (abaixo). A linha tracejada indica a época selecionada}{figure.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Matrizes de confusão normalizadas por linha no conjunto de teste. Cada linha mostra a distribuição das previsões para uma classe real.}}{4}{figure.4}\protected@file@percent }
+\newlabel{fig:cm}{{4}{4}{Matrizes de confusão normalizadas por linha no conjunto de teste. Cada linha mostra a distribuição das previsões para uma classe real}{figure.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Diferença entre as matrizes de confusão normalizadas (model6 $-$ model5). Na diagonal, valores positivos indicam que o model6 acerta mais a classe; fora dela, que o model6 comete mais aquela confusão.}}{5}{figure.5}\protected@file@percent }
+\newlabel{fig:diff}{{5}{5}{Diferença entre as matrizes de confusão normalizadas (model6 $-$ model5). Na diagonal, valores positivos indicam que o model6 acerta mais a classe; fora dela, que o model6 comete mais aquela confusão}{figure.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces \emph  {Precision}, \emph  {recall} e F1 por classe no conjunto de teste e média entre as classes (com três casas decimais). Como todas as classes têm $1.000$ imagens, o \emph  {recall} médio é igual à acurácia de teste.}}{5}{table.4}\protected@file@percent }
+\newlabel{tab:classes}{{4}{5}{\emph {Precision}, \emph {recall} e F1 por classe no conjunto de teste e média entre as classes (com três casas decimais). Como todas as classes têm $1.000$ imagens, o \emph {recall} médio é igual à acurácia de teste}{table.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces \emph  {Recall} por classe dos dois melhores modelos no conjunto de teste.}}{6}{figure.6}\protected@file@percent }
+\newlabel{fig:recall}{{6}{6}{\emph {Recall} por classe dos dois melhores modelos no conjunto de teste}{figure.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Comparação entre CNN e MLP}{6}{section.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Comparação entre a MLP e os dois melhores modelos convolucionais.}}{6}{table.5}\protected@file@percent }
+\newlabel{tab:mlp}{{5}{6}{Comparação entre a MLP e os dois melhores modelos convolucionais}{table.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces \emph  {Loss} e acurácia da MLP. A linha tracejada indica a época selecionada.}}{6}{figure.7}\protected@file@percent }
+\newlabel{fig:curvas-mlp}{{7}{6}{\emph {Loss} e acurácia da MLP. A linha tracejada indica a época selecionada}{figure.7}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Resultados e Discussão}{6}{section.5}\protected@file@percent }
+\gdef \@abspage@last{7}
