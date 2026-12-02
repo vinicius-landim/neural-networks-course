@@ -9,6 +9,7 @@
 \usepackage{xcolor}
 \usepackage{titlesec}
 \usepackage{tabularx}
+\usepackage{multirow}
 \usepackage{float}
 \usepackage{hyperref}
 
@@ -75,33 +76,43 @@ Tabela~\ref{tab:hiper} a configuração de treinamento, comum a todas.
 \begin{table}[H]
   \centering
   \small
-  \begin{tabularx}{\textwidth}{lXr}
+  \begin{tabular}{lcccccc@{\hspace{1.2em}}c}
     \toprule
-    Modelo & Arquitetura & Parâmetros \\
+    Resolução & model1 & model2 & model3 & model4 & model5 & model6 & MLP \\
     \midrule
-    model1 & Conv($32$) $\to$ Pool $\to$ Densa($128$) $\to$ $10$ & $1.050.890$ \\
-    model2 & Conv($32$) $\to$ Pool $\to$ Conv($64$) $\to$ Pool $\to$ Densa($128$) $\to$ $10$ & $545.098$ \\
-    model3 & Conv($32$, $5 \times 5$) $\to$ Pool $\to$ Conv($64$, $5 \times 5$) $\to$ Pool $\to$ Densa($128$) $\to$ $10$ & $579.402$ \\
-    model4 & [Conv($32$)$\times 2$ $\to$ Pool] $\to$ [Conv($64$)$\times 2$ $\to$ Pool] $\to$
-             [Conv($128$)$\times 2$ $\to$ Pool] $\to$ Densa($128$) $\to$ $10$ & $550.570$ \\
-    model5 & [Conv($32$)$\times 2$ $\to$ Pool $\to$ Drop($0{,}25$)] $\to$
-             [Conv($64$)$\times 2$ $\to$ Pool $\to$ Drop($0{,}25$)] $\to$
-             [Conv($128$)$\times 2$ $\to$ Pool $\to$ Drop($0{,}25$)] $\to$
-             Densa($128$) $\to$ Drop($0{,}5$) $\to$ $10$ & $550.570$ \\
-    model6 & [Conv($32$)$\times 2$ $\to$ Pool $\to$ Drop($0{,}25$)] $\to$
-             [Conv($64$)$\times 2$ $\to$ Pool $\to$ Drop($0{,}25$)] $\to$
-             [Conv($128$)$\times 2$ $\to$ Pool $\to$ Drop($0{,}25$)] $\to$
-             GAP $\to$ $10$ & $288.298$ \\
+    \multirow{4}{*}{$32 \times 32$}
+      & conv3-32 & conv3-32 & conv5-32 & conv3-32 & conv3-32 & conv3-32 & \\
+      &          &          &          & conv3-32 & conv3-32 & conv3-32 & \\
+      & maxpool & maxpool & maxpool & maxpool & maxpool & maxpool & \\
+      &          &          &          &          & dropout-0,25 & dropout-0,25 & \\
     \midrule
-    MLP    & $3072 \to 512 \to 256 \to 10$ & $1.707.274$ \\
+    \multirow{4}{*}{$16 \times 16$}
+      &          & conv3-64 & conv5-64 & conv3-64 & conv3-64 & conv3-64 & \\
+      &          &          &          & conv3-64 & conv3-64 & conv3-64 & \\
+      &          & maxpool & maxpool & maxpool & maxpool & maxpool & \\
+      &          &          &          &          & dropout-0,25 & dropout-0,25 & \\
+    \midrule
+    \multirow{4}{*}{$8 \times 8$}
+      &          &          &          & conv3-128 & conv3-128 & conv3-128 & \\
+      &          &          &          & conv3-128 & conv3-128 & conv3-128 & \\
+      &          &          &          & maxpool & maxpool & maxpool & \\
+      &          &          &          &          & dropout-0,25 & dropout-0,25 & \\
+    \midrule
+    \multirow{4}{*}{Classificador}
+      & flatten & flatten & flatten & flatten & flatten & GAP & flatten \\
+      & FC-128 & FC-128 & FC-128 & FC-128 & FC-128 & & FC-512 \\
+      &          &          &          &          & dropout-0,5 & & FC-256 \\
+      & FC-10 & FC-10 & FC-10 & FC-10 & FC-10 & FC-10 & FC-10 \\
+    \midrule
+    Parâmetros & $1.050.890$ & $545.098$ & $579.402$ & $550.570$ & $550.570$ & $288.298$ & $1.707.274$ \\
     \bottomrule
-  \end{tabularx}
-  \caption{Topologias avaliadas. Conv($n$): convolução com $n$ filtros
-  $3 \times 3$ (exceto quando indicado) e \emph{padding} que preserva a
-  resolução; Pool: \emph{max pooling} $2 \times 2$, que reduz a resolução pela
-  metade; Drop($p$): \emph{Dropout} com taxa $p$; GAP: \emph{Global Average
-  Pooling}; Densa($n$): camada totalmente conectada com $n$ neurônios. Todas as
-  camadas ocultas usam ReLU.}
+  \end{tabular}
+  \caption{Topologias avaliadas, com as camadas agrupadas pela
+  resolução em que operam. conv$k$-$n$: convolução com $n$ filtros $k \times k$ e
+  \emph{padding} que preserva a resolução; maxpool: \emph{max pooling} $2 \times 2$,
+  que reduz a resolução pela metade; dropout-$p$: \emph{Dropout} com taxa $p$; GAP:
+  \emph{Global Average Pooling}; FC-$n$: camada totalmente conectada com $n$
+  neurônios. Todas as camadas ocultas usam ReLU.}
   \label{tab:topologias}
 \end{table}
 
