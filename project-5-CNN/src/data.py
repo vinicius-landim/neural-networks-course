@@ -13,11 +13,6 @@ EVAL_BATCH_SIZE = 1000
 
 
 def _to_tensors(dataset):
-    """Converte o dataset do torchvision em tensores normalizados.
-
-    dataset.data tem formato (N, 32, 32, 3) com valores 0-255.
-    Saída: x com formato (N, 3, 32, 32) normalizado por canal, y com os rótulos.
-    """
     x = torch.from_numpy(dataset.data).permute(0, 3, 1, 2).float().div(255)
     mean = torch.tensor(MEAN).view(1, 3, 1, 1)
     std = torch.tensor(STD).view(1, 3, 1, 1)
@@ -27,13 +22,6 @@ def _to_tensors(dataset):
 
 
 def load_cifar10(data_dir, val_size, seed):
-    """Baixa (se necessário) o CIFAR-10 e devolve os conjuntos de treino, validação e teste.
-
-    As 50k imagens de treino são divididas em treino (50k - val_size) e validação
-    (val_size) com uma permutação fixa pela semente. O teste mantém a ordem
-    original, então o índice de cada linha em predictions/<exp>.csv corresponde
-    ao índice da imagem no conjunto de teste do CIFAR-10.
-    """
     train_full = CIFAR10(data_dir, train=True, download=True)
     test = CIFAR10(data_dir, train=False, download=True)
 
@@ -51,7 +39,6 @@ def load_cifar10(data_dir, val_size, seed):
 
 
 def make_loaders(train_set, val_set, test_set, batch_size, seed):
-    """Cria os DataLoaders. Só o de treino é embaralhado (com semente fixa)."""
     generator = torch.Generator().manual_seed(seed)
     train_loader = DataLoader(train_set, batch_size=batch_size, shuffle=True, generator=generator)
     val_loader = DataLoader(val_set, batch_size=EVAL_BATCH_SIZE, shuffle=False)

@@ -1,4 +1,3 @@
-"""Loop de treino com checkpoint pelo melhor resultado na validação (sem early stopping)."""
 import time
 
 import torch
@@ -6,12 +5,8 @@ import torch.nn as nn
 
 
 def run_epoch(model, loader, criterion, device, optimizer=None):
-    """Executa uma época. Com optimizer, treina; sem optimizer, só avalia.
-
-    Retorna (perda média, acurácia).
-    """
     training = optimizer is not None
-    model.train(training)  # liga/desliga o Dropout
+    model.train(training)
 
     total_loss, correct, n = 0.0, 0, 0
     with torch.set_grad_enabled(training):
@@ -33,14 +28,6 @@ def run_epoch(model, loader, criterion, device, optimizer=None):
 
 
 def train_model(model, train_loader, val_loader, optimizer, epochs, device, ckpt_path, name=""):
-    """Treina por um número fixo de épocas.
-
-    A cada época o modelo é avaliado na validação; se a acurácia de validação for
-    a melhor até então, os pesos são salvos em ckpt_path. O treino não para antes
-    do fim, e o histórico de todas as épocas é devolvido.
-
-    Retorna (history, best_epoch, train_time_s).
-    """
     criterion = nn.CrossEntropyLoss()
     history = []
     best_val_acc, best_epoch = -1.0, 0

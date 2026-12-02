@@ -1,17 +1,3 @@
-"""Treina e avalia todos os modelos e grava os resultados em CSV.
-
-Uso:
-    python main.py                 # roda todos os modelos
-    python main.py model1 model5   # roda só os modelos indicados
-
-Saídas (em results/):
-    results.csv              uma linha por modelo (melhor checkpoint)
-    history.csv              uma linha por modelo e época
-    predictions/<modelo>.csv previsões no teste, uma linha por imagem
-    checkpoints/<modelo>.pt  pesos do melhor modelo (state_dict)
-
-Rodar um modelo de novo substitui as linhas dele nos CSVs.
-"""
 import csv
 import os
 import random
@@ -25,9 +11,6 @@ from evaluate import evaluate, save_predictions
 from models import count_parameters, mlp, model1, model2, model3, model4, model5, model6
 from train import train_model
 
-# ---------------------------------------------------------------------------
-# Protocolo fixo (igual para todos os modelos)
-# ---------------------------------------------------------------------------
 SEED = 42
 EPOCHS = 50
 BATCH_SIZE = 128
@@ -37,9 +20,6 @@ VAL_SIZE = 5000
 DATA_DIR = "data"
 RESULTS_DIR = "results"
 
-# ---------------------------------------------------------------------------
-# Modelos
-# ---------------------------------------------------------------------------
 MODELS = {
     "model1": model1,
     "model2": model2,
@@ -55,9 +35,6 @@ RESULT_FIELDS = ["experiment", "params", "best_epoch", "val_loss", "val_acc",
 HISTORY_FIELDS = ["experiment", "epoch", "train_loss", "train_acc", "val_loss", "val_acc"]
 
 
-# ---------------------------------------------------------------------------
-# Utilidades
-# ---------------------------------------------------------------------------
 def set_seed(seed):
     """Fixa todas as fontes de aleatoriedade para o experimento ser reproduzível."""
     random.seed(seed)
@@ -77,7 +54,6 @@ def get_device():
 
 
 def upsert_csv(path, new_rows, fieldnames):
-    """Grava new_rows no CSV, substituindo as linhas antigas dos mesmos modelos."""
     replaced = {row["experiment"] for row in new_rows}
     rows = []
     if os.path.exists(path):
@@ -90,14 +66,9 @@ def upsert_csv(path, new_rows, fieldnames):
         writer.writerows(rows)
 
 
-# ---------------------------------------------------------------------------
-# Execução
-# ---------------------------------------------------------------------------
 def run_experiment(name, build, datasets, device):
     print(f"\n{'=' * 70}\nModelo {name}\n{'=' * 70}")
 
-    # Mesma semente no início de cada modelo: o resultado de um modelo
-    # não depende de quais modelos rodaram antes dele.
     set_seed(SEED)
     model = build().to(device)
     params = count_parameters(model)
@@ -110,7 +81,6 @@ def run_experiment(name, build, datasets, device):
     history, best_epoch, train_time = train_model(
         model, train_loader, val_loader, optimizer, EPOCHS, device, ckpt_path, name)
 
-    # Avalia no teste com o melhor checkpoint (não com o modelo da última época)
     model.load_state_dict(torch.load(ckpt_path, map_location=device))
     test = evaluate(model, test_loader, device)
     save_predictions(os.path.join(RESULTS_DIR, "predictions", f"{name}.csv"),
